@@ -12,7 +12,7 @@ const TABS = [
   ["settings", "Settings"],
 ];
 
-const DEFAULTS = { mode: "demo", baseUrl: "http://127.0.0.1:8001/api/v1", token: "" };
+const DEFAULTS = { mode: "live", baseUrl: "https://dealer-finder-api.onrender.com/api/v1", token: "" };
 const KEY = "b2b-ui-settings";
 
 function loadSettings() {
