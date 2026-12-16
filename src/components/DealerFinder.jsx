@@ -100,7 +100,7 @@ export default function DealerFinder({ api, locked, goTo }) {
             <input value={form.location} onChange={set("location")} placeholder="e.g. Pune" maxLength={100} />
           </label>
           <label className="field">
-            <span>How many dealers (1 to 50, you may get fewer)</span>
+            <span>No. of dealers (1-50)</span>
             <input type="number" min="1" max="50" value={form.max_dealers} onChange={set("max_dealers")} required />
           </label>
         </div>
