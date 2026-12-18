@@ -9,6 +9,8 @@ export default function DealerFinder({ api, locked, goTo }) {
   const [leads, setLeads] = useState([]);
   const [error, setError] = useState("");
   const [minScore, setMinScore] = useState(0);
+  const [stopped, setStopped] = useState(false); // status checks failed, so we stopped waiting
+  const [notice, setNotice] = useState("");
   const timer = useRef(null);
 
   // Start fresh when the mode or login changes, and stop polling when leaving the page.
@@ -17,20 +19,33 @@ export default function DealerFinder({ api, locked, goTo }) {
     setJob(null);
     setLeads([]);
     setError("");
+    setStopped(false);
+    setNotice("");
     return () => clearTimeout(timer.current);
   }, [api]);
 
-  async function poll(id) {
+  async function poll(id, fails = 0) {
     try {
       const j = await api.getJob(id);
       setJob(j);
+      setStopped(false);
+      setNotice("");
+      setError("");
       if (j.status === "done") {
         setLeads(await api.getLeads(id));
       } else if (j.status !== "failed") {
         timer.current = setTimeout(() => poll(id), 2500);
       }
     } catch (err) {
-      setError(err.message);
+      // A short network blip or a sleeping server: try a few more times, then stop clearly.
+      if (fails < 3) {
+        setNotice(`Connection problem, trying again (${fails + 1} of 3)...`);
+        timer.current = setTimeout(() => poll(id, fails + 1), 4000);
+      } else {
+        setNotice("");
+        setStopped(true);
+        setError(`Lost contact with the server: ${err.message}. The search may still be running there. Click "Check again" in a minute.`);
+      }
     }
   }
 
@@ -38,6 +53,9 @@ export default function DealerFinder({ api, locked, goTo }) {
     e.preventDefault();
     clearTimeout(timer.current);
     setError("");
+    setNotice("");
+    setStopped(false);
+    setJob(null);
     setLeads([]);
     try {
       const j = await api.startDiscovery({
@@ -79,7 +97,7 @@ export default function DealerFinder({ api, locked, goTo }) {
     );
   }
 
-  const running = job && (job.status === "queued" || job.status === "running");
+  const running = job && !stopped && (job.status === "queued" || job.status === "running");
   const shown = leads.filter((l) => l.score >= minScore);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
@@ -114,11 +132,12 @@ export default function DealerFinder({ api, locked, goTo }) {
 
       {job && (
         <div className="card row wrap">
-          <span className={`badge status-${job.status}`}>{job.status}</span>
+          <span className={`badge status-${stopped ? "failed" : job.status}`}>{stopped ? "no contact" : job.status}</span>
           <span>Category: <strong>{job.category || "working it out..."}</strong></span>
           {job.location && <span>City: <strong>{job.location}</strong></span>}
           {job.status === "done" && <span>Dealers saved: <strong>{job.found}</strong></span>}
-          {running && <span className="muted">This can take up to a minute.</span>}
+          {running && <span className="muted">{notice || "This can take up to a minute."}</span>}
+          {stopped && <button type="button" onClick={() => { setError(""); setStopped(false); poll(job.id); }}>Check again</button>}
           {job.status === "failed" && <span className="error-text">{job.error}</span>}
         </div>
       )}
