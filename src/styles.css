@@ -107,3 +107,5 @@ footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line);
   .brand p { display: none; }
   .app { padding: 0 12px 24px; }
 }
+
+.alert[role="note"] { background: #fff4d6; border: 1px solid #f0d58a; color: #6b4e00; }

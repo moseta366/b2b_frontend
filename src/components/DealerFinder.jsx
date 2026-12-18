@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { downloadText, safeUrl } from "../api";
+import { downloadText, leadsToCsv, safeUrl } from "../api";
 
 const STATUSES = ["new", "contacted", "ignored"];
 
-export default function DealerFinder({ api, locked, goTo }) {
+export default function DealerFinder({ api, locked, goTo, demo }) {
   const [form, setForm] = useState({ url: "https://example.com", category: "air conditioner", location: "Pune", max_dealers: 5 });
   const [job, setJob] = useState(null);
   const [leads, setLeads] = useState([]);
@@ -80,12 +80,9 @@ export default function DealerFinder({ api, locked, goTo }) {
     }
   }
 
-  async function exportCsv() {
-    try {
-      downloadText("dealer-leads.csv", await api.exportCsv(job.id));
-    } catch (err) {
-      setError(err.message);
-    }
+  // Exports exactly the rows you can see (the "Minimum score" filter is respected).
+  function exportCsv() {
+    downloadText("dealer-leads.csv", leadsToCsv(shown));
   }
 
   if (locked) {
@@ -103,6 +100,11 @@ export default function DealerFinder({ api, locked, goTo }) {
 
   return (
     <div className="stack">
+      {demo && (
+        <div className="alert" role="note">
+          <strong>Sample data.</strong> Demo mode always shows the same fictional businesses, whatever you type. Switch to Live mode in Settings for real results.
+        </div>
+      )}
       <form className="card" onSubmit={start}>
         <div className="grid two">
           <label className="field">
@@ -136,7 +138,7 @@ export default function DealerFinder({ api, locked, goTo }) {
           <span>Category: <strong>{job.category || "working it out..."}</strong></span>
           {job.location && <span>City: <strong>{job.location}</strong></span>}
           {job.status === "done" && <span>Dealers saved: <strong>{job.found}</strong></span>}
-          {running && <span className="muted">{notice || "This can take up to a minute."}</span>}
+          {running && <span className="muted">{notice || "This can take 1 to 3 minutes. Please keep this page open."}</span>}
           {stopped && <button type="button" onClick={() => { setError(""); setStopped(false); poll(job.id); }}>Check again</button>}
           {job.status === "failed" && <span className="error-text">{job.error}</span>}
         </div>
@@ -153,7 +155,7 @@ export default function DealerFinder({ api, locked, goTo }) {
                   {[0, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <button onClick={exportCsv} disabled={!leads.length}>Export CSV</button>
+              <button onClick={exportCsv} disabled={!shown.length}>Export CSV ({shown.length} shown)</button>
             </div>
           </div>
 
@@ -181,7 +183,7 @@ export default function DealerFinder({ api, locked, goTo }) {
                       </td>
                       <td>{l.emails.length ? l.emails.map((x) => <div key={x}>{x}</div>) : <span className="muted">-</span>}</td>
                       <td>{l.phones.length ? l.phones.map((x) => <div key={x}>{x}</div>) : <span className="muted">-</span>}</td>
-                      <td>{l.gstins.length ? l.gstins.join(", ") : <span className="muted">-</span>}</td>
+                      <td>{l.gstins.length ? l.gstins.join(", ") : <span className="muted">Not found on site</span>}</td>
                       <td><span className="score">{l.score}</span></td>
                       <td>
                         <select value={l.status} onChange={(e) => changeStatus(l.id, e.target.value)} aria-label={`Status of ${l.name}`}>

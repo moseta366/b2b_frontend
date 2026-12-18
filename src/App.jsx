@@ -63,8 +63,8 @@ export default function App() {
       <main>
         {/* All tabs stay mounted and are only hidden, so a search or scrape result is not lost when you switch tabs. */}
         <div hidden={tab !== "overview"}><Overview goTo={setTab} /></div>
-        <div hidden={tab !== "dealers"}><DealerFinder api={api} locked={locked} goTo={setTab} /></div>
-        <div hidden={tab !== "scrape"}><Scraper api={api} locked={locked} goTo={setTab} /></div>
+        <div hidden={tab !== "dealers"}><DealerFinder api={api} locked={locked} goTo={setTab} demo={settings.mode === "demo"} /></div>
+        <div hidden={tab !== "scrape"}><Scraper api={api} locked={locked} goTo={setTab} demo={settings.mode === "demo"} /></div>
         <div hidden={tab !== "settings"}><Settings settings={settings} onChange={updateSettings} /></div>
       </main>
 
