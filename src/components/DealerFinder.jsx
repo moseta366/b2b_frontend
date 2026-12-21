@@ -291,6 +291,7 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
                     <tr key={l.id} className={`lead-${l.status}`}>
                       <td>
                         <strong>{l.name}</strong>
+                        {job && l.job_id !== job.id && <span className="badge demo" title="Saved by an earlier search. It stays here until you pick a call result.">Earlier search</span>}
                         <div>
                           {safeUrl(l.website)
                             ? <a href={safeUrl(l.website)} target="_blank" rel="noopener noreferrer nofollow">{l.domain}</a>
