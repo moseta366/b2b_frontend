@@ -297,6 +297,12 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
                             : l.domain}
                         </div>
                         {l.address && <div className="muted small">{l.address}</div>}
+                        {l.source_query && (
+                          <div className="muted small">
+                            Found by search: &ldquo;{l.source_query}&rdquo;
+                            {l.created_at && ` \u00b7 read on ${new Date(l.created_at).toLocaleDateString()}`}
+                          </div>
+                        )}
                       </td>
                       <td>
                         {l.phones.length ? l.phones.map((x) => (

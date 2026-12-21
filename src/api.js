@@ -112,9 +112,10 @@ const csvSafe = (value) => {
 };
 
 export function leadsToCsv(leads) {
-  const rows = [["name", "website", "emails", "phones", "gstins", "address", "score", "status"]];
+  const rows = [["name", "website", "emails", "phones", "gstins", "address", "score", "status", "found_by_search", "read_on"]];
   for (const l of leads) {
-    rows.push([l.name, l.website, l.emails.join("; "), l.phones.join("; "), l.gstins.join("; "), l.address, l.score, l.status].map(csvSafe));
+    rows.push([l.name, l.website, l.emails.join("; "), l.phones.join("; "), l.gstins.join("; "), l.address, l.score, l.status,
+      l.source_query || "", l.created_at ? String(l.created_at).slice(0, 10) : ""].map(csvSafe));
   }
   return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
 }
