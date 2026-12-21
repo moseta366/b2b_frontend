@@ -109,3 +109,43 @@ footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line);
 }
 
 .alert[role="note"] { background: #fff4d6; border: 1px solid #f0d58a; color: #6b4e00; }
+
+/* ---- polish ---- */
+body { -webkit-font-smoothing: antialiased; }
+.topbar { border-bottom: 0; }
+.card { box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+tbody tr:hover { background: #f8faff; }
+th { position: sticky; top: 0; background: #fff; }
+.timer { font-variant-numeric: tabular-nums; color: var(--brand-dark); }
+.grow-full { flex-basis: 100%; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat { background: #f5f8ff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.stat strong { font-size: 1.4rem; line-height: 1.2; color: var(--brand-dark); }
+.stat span { font-size: .8rem; color: var(--muted); }
+.stat.hit { background: #eefaf1; }
+.stat.hit strong { color: var(--ok); }
+
+.toolbar { margin-bottom: 8px; }
+.search { min-width: 220px; }
+.contact { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+button.mini, a.mini { padding: 2px 8px; font-size: .75rem; border-radius: 6px; border: 1px solid #c9d2e0; background: #fff; color: var(--text); text-decoration: none; cursor: pointer; line-height: 1.5; }
+a.mini.link { color: var(--ok); border-color: #b9e3c7; }
+a.mini:hover, button.mini:hover { background: #f0f4fb; }
+
+.lead-interested { background: #f1fbf4; }
+.lead-not_reachable, .lead-wrong_number { background: #fff6f6; }
+.lead-ignored { opacity: .6; }
+
+.how { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); counter-reset: step; }
+.how .step { position: relative; padding: 14px 14px 14px 52px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.how .step::before { counter-increment: step; content: counter(step); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.how .step strong { display: block; margin-bottom: 2px; }
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding-left: 24px; position: relative; margin-bottom: 6px; }
+.checklist li::before { content: "\2713"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+.checklist.warn li::before { content: "!"; color: var(--warn); }
+@media (max-width: 600px) {
+  .search { min-width: 0; width: 100%; }
+  .stat strong { font-size: 1.15rem; }
+}

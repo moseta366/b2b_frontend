@@ -69,7 +69,7 @@ export default function App() {
       </main>
 
       <footer>
-        Static React frontend. Demo mode uses fictional sample data; Live mode connects to the FastAPI backend.
+        Public business details only, shown for review. Always check a contact before you use it. Demo mode uses fictional sample data.
       </footer>
     </div>
   );
