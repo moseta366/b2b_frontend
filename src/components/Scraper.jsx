@@ -67,7 +67,6 @@ export default function Scraper({ api, locked, goTo, demo }) {
           <div className="grid three">
             <div><h4>Emails</h4><List items={d.emails} /></div>
             <div><h4>Phones</h4><List items={d.phones} /></div>
-            <div><h4>GSTIN</h4><List items={d.gstins} /></div>
           </div>
           <h4>Address</h4>
           <p>{d.address || <span className="muted">Not found on the pages read</span>}</p>

@@ -42,13 +42,24 @@ function liveApi(baseUrl, token) {
     return raw ? res : res.json();
   }
 
+  // The free server sleeps after about 15 minutes without visitors. This quietly knocks on its door
+  // so it starts waking up. The answer is not read, so it works even without cross-site permission.
+  async function wake() {
+    try {
+      await fetch(root.replace(/\/api\/v1$/, "") + "/health", { mode: "no-cors", cache: "no-store" });
+    } catch {
+      /* it may still be starting; nothing to do */
+    }
+  }
+
   return {
+    wake,
     login: async (email, password) =>
       (await request("/auth/login", { method: "POST", form: { username: email, password } })).access_token,
     scrape: (url) => request("/seller-scrape", { method: "POST", json: { url } }),
     startDiscovery: (payload) => request("/dealer-discovery", { method: "POST", json: payload }),
     getJob: (id) => request(`/dealer-discovery/${id}`),
-    getLeads: (jobId) => request(`/dealer-leads?job_id=${jobId}`),
+    getLeads: (jobId) => request(`/dealer-leads?job_id=${jobId}&scope=all`),
     setLeadStatus: (id, status) => request(`/dealer-leads/${id}`, { method: "PATCH", json: { status } }),
     exportCsv: async (jobId) => (await request(`/dealer-leads/export.csv?job_id=${jobId}`, { raw: true })).text(),
   };
@@ -60,6 +71,7 @@ function demoApi() {
   let startedAt = 0;
 
   return {
+    wake: async () => {},
     login: async () => "demo-token",
     scrape: async (url) => {
       await sleep(900);
@@ -112,9 +124,9 @@ const csvSafe = (value) => {
 };
 
 export function leadsToCsv(leads) {
-  const rows = [["name", "website", "emails", "phones", "gstins", "address", "score", "status", "found_by_search", "read_on"]];
+  const rows = [["name", "website", "emails", "phones", "address", "score", "status", "found_by_search", "read_on"]];
   for (const l of leads) {
-    rows.push([l.name, l.website, l.emails.join("; "), l.phones.join("; "), l.gstins.join("; "), l.address, l.score, l.status,
+    rows.push([l.name, l.website, l.emails.join("; "), l.phones.join("; "), l.address, l.score, l.status,
       l.source_query || "", l.created_at ? String(l.created_at).slice(0, 10) : ""].map(csvSafe));
   }
   return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");

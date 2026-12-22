@@ -32,6 +32,7 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
   const [error, setError] = useState("");
   const [minScore, setMinScore] = useState(0);
   const [query, setQuery] = useState("");
+  const [view, setView] = useState("all"); // all saved dealers | not called yet | this search only
   const [stopped, setStopped] = useState(false); // status checks failed, so we stopped waiting
   const [notice, setNotice] = useState("");
   const [elapsed, setElapsed] = useState(0);
@@ -102,8 +103,8 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
       }
     } catch (err) {
       // A short network blip or a sleeping server: try a few more times, then stop clearly.
-      if (fails < 8) {
-        setNotice(`Connection problem (the free server may be waking up), trying again (${fails + 1} of 8)...`);
+      if (fails < 15) {
+        setNotice(`Connection problem (the free server may be waking up), trying again (${fails + 1} of 15)...`);
         timer.current = setTimeout(() => poll(id, fails + 1), 6000);
       } else {
         setNotice("");
@@ -125,13 +126,27 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
     setElapsed(0);
     startedAt.current = Date.now();
     const count = Math.min(50, Math.max(1, Number(form.max_dealers) || 1));
+    const payload = {
+      url: form.url,
+      category: form.category.trim() || null,
+      location: form.location.trim() || null,
+      max_dealers: count,
+    };
     try {
-      const j = await api.startDiscovery({
-        url: form.url,
-        category: form.category.trim() || null,
-        location: form.location.trim() || null,
-        max_dealers: count,
-      });
+      // The free server may be asleep: wake it and try again for up to about 2 minutes.
+      let j;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          j = await api.startDiscovery(payload);
+          break;
+        } catch (err) {
+          if (!String(err.message).startsWith("Could not reach the API") || attempt >= 11) throw err;
+          setNotice(`The free server was asleep and is starting up (about 1 minute). Trying again (${attempt + 1} of 11)...`);
+          api.wake();
+          await new Promise((resolve) => setTimeout(resolve, 10000));
+        }
+      }
+      setNotice("");
       setJob(j);
       if (!demo) {
         try {
@@ -177,6 +192,7 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
   const q = query.trim().toLowerCase();
   const shown = leads
     .filter((l) => l.score >= minScore)
+    .filter((l) => view === "all" || (view === "new" ? l.status === "new" : !job || l.job_id === undefined || l.job_id === job.id))
     .filter((l) => !q || [l.name, l.domain, l.address, ...l.emails, ...l.phones].join(" ").toLowerCase().includes(q))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const reached = leads.filter((l) => REACHED.has(l.status)).length;
@@ -202,8 +218,8 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
             <input type="url" value={form.url} onChange={set("url")} placeholder="https://company.com" required />
           </label>
           <label className="field">
-            <span>Product category (recommended)</span>
-            <input value={form.category} onChange={set("category")} placeholder="e.g. air conditioner" maxLength={80} />
+            <span>Product keywords (recommended)</span>
+            <input value={form.category} onChange={set("category")} placeholder="e.g. air conditioner, cooler" maxLength={80} />
           </label>
           <label className="field">
             <span>City or state in India</span>
@@ -216,11 +232,12 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
         </div>
         <div className="row wrap">
           <button className="primary" disabled={running}>{running ? "Searching..." : "Search dealers"}</button>
-          <span className="hint">Leave the category empty to let the backend guess it from the website. Smaller numbers finish faster.</span>
+          <span className="hint">Type one or more keywords separated by commas, for example: air conditioner, cooler. Leave empty to guess from the website. Smaller numbers finish faster.</span>
         </div>
       </form>
 
       {error && <div className="alert error" role="alert">{error}</div>}
+      {!job && notice && <div className="alert" role="note">{notice}</div>}
 
       {job && (
         <div className="card row wrap" aria-live="polite">
@@ -249,7 +266,6 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
               <div className="stat"><strong>{leads.length}</strong><span>dealers</span></div>
               <div className="stat"><strong>{leads.filter((l) => l.phones.length).length}</strong><span>with phone</span></div>
               <div className="stat"><strong>{leads.filter((l) => l.emails.length).length}</strong><span>with email</span></div>
-              <div className="stat"><strong>{leads.filter((l) => l.gstins.length).length}</strong><span>with GSTIN</span></div>
               <div className="stat hit">
                 <strong>{tested ? `${Math.round((reached / tested) * 100)}%` : "-"}</strong>
                 <span>{tested ? `reached (${reached} of ${tested} called)` : "call hit rate: set a status after each call"}</span>
@@ -264,6 +280,14 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
                 type="search" className="search" value={query} onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search name, city, phone..." aria-label="Search the results"
               />
+              <label className="inline">
+                Show
+                <select value={view} onChange={(e) => setView(e.target.value)} aria-label="Which dealers to show">
+                  <option value="all">All saved dealers (every search)</option>
+                  <option value="new">Not called yet</option>
+                  <option value="this">This search only</option>
+                </select>
+              </label>
               <label className="inline">
                 Minimum score
                 <select value={minScore} onChange={(e) => setMinScore(Number(e.target.value))}>
@@ -284,7 +308,7 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Dealer</th><th>Phones</th><th>Emails</th><th>GSTIN</th><th>Score</th><th>Call result</th></tr>
+                  <tr><th>Dealer</th><th>Phones</th><th>Emails</th><th>Score</th><th>Call result</th></tr>
                 </thead>
                 <tbody>
                   {shown.map((l) => (
@@ -324,7 +348,6 @@ export default function DealerFinder({ api, locked, goTo, demo }) {
                           </div>
                         )) : <span className="muted">-</span>}
                       </td>
-                      <td>{l.gstins.length ? l.gstins.join(", ") : <span className="muted">Not found on site</span>}</td>
                       <td><span className="score">{l.score}</span></td>
                       <td>
                         <select value={l.status} onChange={(e) => changeStatus(l.id, e.target.value)} aria-label={`Call result for ${l.name}`}>

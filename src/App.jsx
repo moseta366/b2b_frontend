@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createApi } from "./api";
 import Overview from "./components/Overview";
 import DealerFinder from "./components/DealerFinder";
@@ -29,6 +29,11 @@ export default function App() {
 
   const api = useMemo(() => createApi(settings), [settings]);
   const locked = settings.mode === "live" && !settings.token;
+
+  // Start waking the free server as soon as the page opens, so it is ready by the time someone searches.
+  useEffect(() => {
+    api.wake();
+  }, [api]);
 
   function updateSettings(next) {
     setSettings(next);
